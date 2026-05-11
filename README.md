@@ -1,11 +1,9 @@
-# Chinese-Dialogue
-中文对话
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>亲子中文对话</title>
+  <title>趣味中文跟读练习</title>
   <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -39,12 +37,16 @@
         radial-gradient(circle at 50% 50%, #fce4ec 0%, transparent 60%);
     }
 
-    /* Floating decorations */
+    /* 启动遮罩：解决浏览器发声权限问题 */
+    #welcome-shield {
+      position: fixed; inset: 0; background: var(--peach); z-index: 100;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: white; cursor: pointer; transition: opacity 0.5s;
+    }
+
+    /* 漂浮装饰 */
     .deco {
-      position: fixed;
-      font-size: 2.2rem;
-      opacity: 0.18;
-      pointer-events: none;
+      position: fixed; font-size: 2.2rem; opacity: 0.18; pointer-events: none;
       animation: float 6s ease-in-out infinite;
     }
     .deco:nth-child(1) { top: 8%; left: 5%; animation-delay: 0s; }
@@ -57,358 +59,168 @@
     }
 
     .card {
-      background: var(--cloud);
-      border-radius: 28px;
-      box-shadow: var(--card-shadow);
-      padding: 36px 32px 32px;
-      max-width: 520px;
-      width: 100%;
-      text-align: center;
-      position: relative;
+      background: var(--cloud); border-radius: 28px; box-shadow: var(--card-shadow);
+      padding: 36px 32px 32px; max-width: 520px; width: 100%; text-align: center;
+      position: relative; z-index: 10;
     }
 
-    /* Progress bar */
-    .progress-wrap {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      margin-bottom: 24px;
-    }
-    .progress-dot {
-      width: 10px; height: 10px;
-      border-radius: 50%;
-      background: #e0d8d0;
-      transition: background 0.3s, transform 0.3s;
-    }
-    .progress-dot.active {
-      background: var(--peach);
-      transform: scale(1.3);
-    }
-    .progress-dot.done {
-      background: var(--mint);
-    }
+    .progress-wrap { display: flex; gap: 8px; justify-content: center; margin-bottom: 24px; }
+    .progress-dot { width: 10px; height: 10px; border-radius: 50%; background: #e0d8d0; transition: all 0.3s; }
+    .progress-dot.active { background: var(--peach); transform: scale(1.3); }
+    .progress-dot.done { background: var(--mint); }
 
-    /* Question */
-    #question-wrap {
-      margin-bottom: 28px;
-    }
-    #question {
-      font-family: 'Ma Shan Zheng', cursive;
-      font-size: 2.2rem;
-      color: var(--text);
-      line-height: 1.4;
-      display: inline-block;
-    }
+    #question-wrap { margin-bottom: 28px; }
+    #question { font-family: 'Ma Shan Zheng', cursive; font-size: 2.2rem; color: var(--text); line-height: 1.4; }
+    
     .speak-q-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-size: 1.4rem;
-      margin-left: 6px;
-      vertical-align: middle;
-      transition: transform 0.2s;
-      padding: 2px 6px;
-      border-radius: 8px;
+      background: #fff3e0; border: none; cursor: pointer; font-size: 1.4rem;
+      margin-left: 10px; padding: 5px 10px; border-radius: 12px; transition: 0.2s;
     }
-    .speak-q-btn:hover { transform: scale(1.2); background: #fff3e0; }
+    .speak-q-btn:hover { transform: scale(1.1); }
 
-    /* Answer buttons */
-    .answers {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin-bottom: 24px;
-    }
+    .answers { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
     .answer-btn {
-      font-family: 'Ma Shan Zheng', cursive;
-      font-size: 1.55rem;
-      padding: 14px 24px;
-      border-radius: 16px;
-      border: 2.5px solid transparent;
-      cursor: pointer;
-      transition: all 0.22s cubic-bezier(.4,0,.2,1);
-      position: relative;
-      overflow: hidden;
-      background: #f7f2ec;
-      color: var(--text);
+      font-family: 'Ma Shan Zheng', cursive; font-size: 1.6rem; padding: 16px;
+      border-radius: 16px; border: 2.5px solid transparent; cursor: pointer;
+      background: #f7f2ec; color: var(--text); transition: 0.2s;
     }
-    .answer-btn::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(255,255,255,0.35);
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-    .answer-btn:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(0,0,0,0.10); }
-    .answer-btn:hover::after { opacity: 1; }
     .answer-btn.selected {
-      background: var(--mint);
-      color: white;
-      border-color: var(--mint-dark);
-      transform: scale(1.04);
-      box-shadow: 0 6px 24px rgba(76,175,138,0.35);
-    }
-    .answer-btn:nth-child(2) { }
-    .answer-btn:nth-child(2).selected {
-      background: var(--lavender);
-      border-color: var(--lavender-dark);
-      box-shadow: 0 6px 24px rgba(156,119,212,0.35);
+      background: var(--mint); color: white; border-color: var(--mint-dark);
+      box-shadow: 0 6px 20px rgba(76,175,138,0.3);
     }
 
-    /* Result */
-    #result {
-      min-height: 2em;
-      font-size: 1.15rem;
-      color: var(--mint-dark);
-      font-weight: 700;
-      margin-bottom: 20px;
-      transition: all 0.3s;
-      animation: fadeIn 0.35s;
-    }
-    #result.error { color: var(--coral); }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    #result { min-height: 2em; font-size: 1.2rem; font-weight: 700; margin-bottom: 20px; color: var(--mint-dark); }
 
-    /* Control buttons */
-    .controls {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
+    .controls { display: flex; gap: 12px; justify-content: center; }
     .ctrl-btn {
-      font-family: 'Noto Sans SC', sans-serif;
-      font-size: 1rem;
-      font-weight: 700;
-      padding: 10px 22px;
-      border-radius: 12px;
-      border: none;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      font-family: 'Noto Sans SC', sans-serif; font-weight: 700; padding: 12px 24px;
+      border-radius: 12px; border: none; cursor: pointer; transition: 0.2s;
     }
-    .ctrl-btn:hover { transform: translateY(-2px); }
-    .btn-speak {
-      background: #fff3e0;
-      color: #e65100;
-      box-shadow: 0 2px 8px rgba(230,81,0,0.12);
-    }
-    .btn-speak:hover { background: #ffe0b2; }
-    .btn-next {
-      background: linear-gradient(135deg, var(--peach), var(--coral));
-      color: white;
-      box-shadow: 0 4px 14px rgba(255,112,67,0.30);
-    }
-    .btn-next:hover { box-shadow: 0 6px 20px rgba(255,112,67,0.45); }
-
-    /* Speaking animation */
-    .speaking-dots {
-      display: inline-flex;
-      gap: 4px;
-      vertical-align: middle;
-      margin-left: 6px;
-    }
-    .speaking-dots span {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: var(--mint);
-      animation: pulse 0.8s ease-in-out infinite;
-    }
-    .speaking-dots span:nth-child(2) { animation-delay: 0.2s; }
-    .speaking-dots span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes pulse {
-      0%, 100% { transform: scaleY(1); }
-      50% { transform: scaleY(2); }
-    }
-
-    footer {
-      margin-top: 20px;
-      font-size: 0.8rem;
-      color: var(--soft);
+    .btn-next { background: linear-gradient(135deg, var(--peach), var(--coral)); color: white; }
+    
+    /* 朗读时的动画 */
+    .reading-anim { animation: pulse-border 1.5s infinite; }
+    @keyframes pulse-border {
+      0% { box-shadow: 0 0 0 0px rgba(76,175,138,0.4); }
+      100% { box-shadow: 0 0 0 15px rgba(76,175,138,0); }
     }
   </style>
 </head>
 <body>
 
-  <!-- Floating decorations -->
-  <div class="deco">🌸</div>
-  <div class="deco">⭐</div>
-  <div class="deco">🐼</div>
-  <div class="deco">🌈</div>
-
-  <div class="card">
-
-    <!-- Progress dots -->
-    <div class="progress-wrap" id="progress"></div>
-
-    <!-- Question -->
-    <div id="question-wrap">
-      <span id="question"></span>
-      <button class="speak-q-btn" onclick="speakQuestion()" title="读问题">🔊</button>
-    </div>
-
-    <!-- Answer buttons -->
-    <div class="answers">
-      <button id="btn1" class="answer-btn"></button>
-      <button id="btn2" class="answer-btn"></button>
-    </div>
-
-    <!-- Result text -->
-    <p id="result"></p>
-
-    <!-- Controls -->
-    <div class="controls">
-      <button class="ctrl-btn btn-speak" onclick="speakSelected()">🔊 再读一遍</button>
-      <button class="ctrl-btn btn-next" onclick="next()">下一句 →</button>
-    </div>
-
+  <div id="welcome-shield" onclick="unlockAudio()">
+    <span style="font-size: 4rem;">点击开始练习</span>
+    <p>Click to activate sound</p>
   </div>
 
-  <footer>点击答案 → 自动朗读 ✨</footer>
+  <div class="deco">🌸</div><div class="deco">⭐</div>
+  <div class="deco">🐼</div><div class="deco">🌈</div>
+
+  <div class="card">
+    <div class="progress-wrap" id="progress"></div>
+
+    <div id="question-wrap">
+      <span id="question"></span>
+      <button class="speak-q-btn" onclick="speakQuestion()">🔊</button>
+    </div>
+
+    <div class="answers" id="answer-container"></div>
+
+    <p id="result"></p>
+
+    <div class="controls">
+      <button class="ctrl-btn btn-next" onclick="nextLesson()">下一句 →</button>
+    </div>
+  </div>
+
+  <footer style="margin-top:20px; color:var(--soft); font-size:0.8rem;">
+    点读练习 · 陪伴孩子快乐学中文
+  </footer>
 
   <script>
-    const data = [
-      { q: "你饿了吗？",       a: ["我饿了",   "我不饿"]   },
-      { q: "你想喝什么？",     a: ["我想喝水", "我想喝牛奶"] },
-      { q: "你开心吗？",       a: ["我很开心", "我不开心"] },
-      { q: "你叫什么名字？",   a: ["我叫小明", "我叫小红"] },
-      { q: "你几岁了？",       a: ["我三岁了", "我五岁了"] },
-      { q: "你喜欢吃什么？",   a: ["我喜欢吃苹果", "我喜欢吃饺子"] },
+    const lessonData = [
+      { q: "你饿了吗？", a: ["我饿了", "我不饿"] },
+      { q: "你想喝什么？", a: ["我想喝水", "我想喝牛奶"] },
+      { q: "你开心吗？", a: ["我很开心", "我不开心"] },
+      { q: "你叫什么名字？", a: ["我叫小明", "我叫小红"] },
+      { q: "你住在哪里？", a: ["我住在Lawrence", "我住在Kansas"] }
     ];
 
-    let index = 0;
-    let selected = "";
-    let voices = [];
+    let currentIndex = 0;
+    let synth = window.speechSynthesis;
 
-    const questionEl = document.getElementById("question");
-    const resultEl   = document.getElementById("result");
-    const btn1       = document.getElementById("btn1");
-    const btn2       = document.getElementById("btn2");
-    const progressEl = document.getElementById("progress");
-
-    // ✅ FIX 1: Load voices properly (async on Chrome)
-    function loadVoices() {
-      voices = window.speechSynthesis.getVoices();
-    }
-    loadVoices();
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
+    function unlockAudio() {
+      // 激活语音权限
+      const msg = new SpeechSynthesisUtterance("");
+      synth.speak(msg);
+      document.getElementById('welcome-shield').style.opacity = '0';
+      setTimeout(() => {
+        document.getElementById('welcome-shield').style.display = 'none';
+        updateUI();
+      }, 500);
     }
 
-    // ✅ FIX 2: Pick the best Chinese voice available
-    function getChineseVoice() {
-      // Prefer zh-CN, fall back to any zh voice
-      return voices.find(v => v.lang === "zh-CN")
-          || voices.find(v => v.lang.startsWith("zh"))
-          || null;
+    function updateUI() {
+      const current = lessonData[currentIndex];
+      document.getElementById('question').textContent = current.q;
+      
+      // 生成进度点
+      const prog = document.getElementById('progress');
+      prog.innerHTML = lessonData.map((_, i) => 
+        `<div class="progress-dot ${i === currentIndex ? 'active' : (i < currentIndex ? 'done' : '')}"></div>`
+      ).join('');
+
+      // 生成答案按钮
+      const container = document.getElementById('answer-area'); // 纠正ID
+      const ansDiv = document.getElementById('answer-container');
+      ansDiv.innerHTML = '';
+      current.a.forEach(text => {
+        const btn = document.createElement('button');
+        btn.className = 'answer-btn';
+        btn.textContent = text;
+        btn.onclick = () => handleChoice(text, btn);
+        ansDiv.appendChild(btn);
+      });
+      
+      document.getElementById('result').textContent = "";
+      speakText(current.q);
     }
 
-    function buildProgress() {
-      progressEl.innerHTML = "";
-      data.forEach((_, i) => {
-        const dot = document.createElement("div");
-        dot.className = "progress-dot" + (i === index ? " active" : (i < index ? " done" : ""));
-        progressEl.appendChild(dot);
+    function handleChoice(text, btn) {
+      document.querySelectorAll('.answer-btn').forEach(b => b.classList.remove('selected', 'reading-anim'));
+      btn.classList.add('selected', 'reading-anim');
+      document.getElementById('result').textContent = `你说：${text} 🔊`;
+      speakText(text, () => {
+        btn.classList.remove('reading-anim');
+        document.getElementById('result').textContent = `你说：${text} ✅`;
       });
     }
 
-    function updateQuestion() {
-      const item = data[index];
-      questionEl.textContent = item.q;
-      btn1.textContent = item.a[0];
-      btn2.textContent = item.a[1];
-      btn1.classList.remove("selected");
-      btn2.classList.remove("selected");
-      resultEl.textContent = "";
-      resultEl.className = "";
-      selected = "";
-      buildProgress();
-    }
-
-    function choose(text, btnEl) {
-      selected = text;
-      btn1.classList.remove("selected");
-      btn2.classList.remove("selected");
-      btnEl.classList.add("selected");
-      resultEl.className = "";
-      resultEl.innerHTML = `你说：${text}`;
-      speakText(text);
-    }
-
-    function speakText(text) {
-      if (!window.speechSynthesis) {
-        showError("❌ 浏览器不支持语音，请用 Chrome 或 Edge");
-        return;
-      }
-
-      // ✅ FIX 3: Cancel + short delay avoids Chrome bug where speech never starts
-      speechSynthesis.cancel();
-      setTimeout(() => {
-        const msg = new SpeechSynthesisUtterance(text);
-        msg.lang  = "zh-CN";
-        msg.rate  = 0.85;
-        msg.pitch = 1.1;
-
-        // ✅ FIX 4: Assign best available Chinese voice
-        const chineseVoice = getChineseVoice();
-        if (chineseVoice) msg.voice = chineseVoice;
-
-        msg.onerror = (e) => {
-          // Ignore "interrupted" errors (caused by cancel())
-          if (e.error === "interrupted") return;
-          showError("⚠️ 朗读失败，请用 Chrome 或 Edge 浏览器");
-        };
-
-        msg.onstart = () => {
-          if (text === selected) {
-            resultEl.innerHTML = `你说：${text} <span class="speaking-dots"><span></span><span></span><span></span></span>`;
-          }
-        };
-
-        msg.onend = () => {
-          if (text === selected) resultEl.innerHTML = `你说：${text} ✅`;
-        };
-
-        speechSynthesis.speak(msg);
-      }, 100); // 100ms delay fixes Chrome cancellation bug
+    function speakText(text, onEnd) {
+      synth.cancel();
+      const msg = new SpeechSynthesisUtterance(text);
+      msg.lang = 'zh-CN';
+      msg.rate = 0.85;
+      
+      // 自动选好声音
+      const voices = synth.getVoices();
+      msg.voice = voices.find(v => v.lang === 'zh-CN') || voices.find(v => v.lang.includes('zh'));
+      
+      if(onEnd) msg.onend = onEnd;
+      synth.speak(msg);
     }
 
     function speakQuestion() {
-      speakText(data[index].q);
+      speakText(lessonData[currentIndex].q);
     }
 
-    function speakSelected() {
-      if (!selected) {
-        resultEl.className = "error";
-        resultEl.textContent = "请先选择一个答案 👆";
-        return;
-      }
-      speakText(selected);
+    function nextLesson() {
+      currentIndex = (currentIndex + 1) % lessonData.length;
+      updateUI();
     }
 
-    function showError(msg) {
-      resultEl.className = "error";
-      resultEl.textContent = msg;
-    }
-
-    function next() {
-      speechSynthesis.cancel();
-      index = (index + 1) % data.length;
-      updateQuestion();
-    }
-
-    function init() {
-      btn1.addEventListener("click", () => choose(data[index].a[0], btn1));
-      btn2.addEventListener("click", () => choose(data[index].a[1], btn2));
-      updateQuestion();
-    }
-
-    window.onload = init;
+    // 预热语音列表
+    window.speechSynthesis.onvoiceschanged = () => synth.getVoices();
   </script>
 </body>
 </html>
